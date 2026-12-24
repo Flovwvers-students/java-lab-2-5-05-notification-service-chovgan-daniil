@@ -17,6 +17,11 @@ public final class NotificationServiceCheck {
     private static final String VALID_ID = "anna";
     private static final String VALID_EMAIL = "anna@example.com";
     private static final String VALID_PHONE = "+7 900 000-00-00";
+    private static final String ANNA_NAME = "Анна";
+    private static final String BORIS_NAME = "Борис";
+    private static final String EXPECTED_MESSAGE = "Заголовок: Тело";
+    private static final List<String> EXPECTED_SMS_MESSAGES =
+            List.of(EXPECTED_MESSAGE, EXPECTED_MESSAGE);
 
     private NotificationServiceCheck() {
     }
@@ -57,7 +62,7 @@ public final class NotificationServiceCheck {
         for (String missingValue : missingValues) {
             User missingEmail = new User(
                     VALID_ID,
-                    "Анна",
+                    ANNA_NAME,
                     missingValue,
                     VALID_PHONE,
                     Set.of());
@@ -65,7 +70,7 @@ public final class NotificationServiceCheck {
 
             User missingPhone = new User(
                     VALID_ID,
-                    "Анна",
+                    ANNA_NAME,
                     VALID_EMAIL,
                     missingValue,
                     Set.of());
@@ -73,7 +78,7 @@ public final class NotificationServiceCheck {
 
             User missingId = new User(
                     missingValue,
-                    "Анна",
+                    ANNA_NAME,
                     VALID_EMAIL,
                     VALID_PHONE,
                     Set.of());
@@ -98,19 +103,19 @@ public final class NotificationServiceCheck {
         RecordingNotification notification = new RecordingNotification("Заголовок");
         RecordingChannel emailChannel = new RecordingChannel(EmailChannel.CHANNEL_ID);
         RecordingChannel smsChannel = new RecordingChannel(SmsChannel.CHANNEL_ID);
-        smsChannel.failForName("Анна");
+        smsChannel.failForName(ANNA_NAME);
 
         User anna = new User(
-                "anna",
-                "Анна",
-                "anna@example.com",
+                VALID_ID,
+                ANNA_NAME,
+                VALID_EMAIL,
                 null,
                 Set.of(EmailChannel.CHANNEL_ID, SmsChannel.CHANNEL_ID));
         User boris = new User(
                 "boris",
-                "Борис",
+                BORIS_NAME,
                 "boris@example.com",
-                "+7 900 000-00-00",
+                VALID_PHONE,
                 Set.of(SmsChannel.CHANNEL_ID));
 
         String consoleOutput = captureConsole(() -> new NotificationService().broadcast(
@@ -120,20 +125,20 @@ public final class NotificationServiceCheck {
 
         assertEqual(1, notification.getFormatBodyCalls(), "Число вызовов formatBody()");
         assertEqual(
-                List.of("Анна"),
+                List.of(ANNA_NAME),
                 emailChannel.getRecipientNames(),
                 "Получатели Email");
         assertEqual(
-                List.of("Анна", "Борис"),
+                List.of(ANNA_NAME, BORIS_NAME),
                 smsChannel.getRecipientNames(),
                 "Получатели SMS");
         assertEqual(
-                List.of("Заголовок: Тело", "Заголовок: Тело"),
+                EXPECTED_SMS_MESSAGES,
                 smsChannel.getMessages(),
                 "Текст, переданный в SMS");
-        assertContains(consoleOutput, "Анна, SMS — ошибка доставки");
-        assertContains(consoleOutput, "Борис, Email — пропущено.");
-        assertContains(consoleOutput, "Борис, SMS — доставлено.");
+        assertContains(consoleOutput, ANNA_NAME + ", SMS — ошибка доставки");
+        assertContains(consoleOutput, BORIS_NAME + ", Email — пропущено.");
+        assertContains(consoleOutput, BORIS_NAME + ", SMS — доставлено.");
     }
 
     private static String captureConsole(Runnable action) {
@@ -195,16 +200,16 @@ public final class NotificationServiceCheck {
             this.channelId = channelId;
         }
 
-        private void failForName(String userName) {
-            failingName = userName;
-        }
-
         private List<String> getRecipientNames() {
             return recipientNames;
         }
 
         private List<String> getMessages() {
             return messages;
+        }
+
+        private void failForName(String userName) {
+            failingName = userName;
         }
 
         @Override
